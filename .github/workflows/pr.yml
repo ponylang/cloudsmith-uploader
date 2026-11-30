@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  contents: read
   packages: read
 
 jobs:
@@ -58,12 +59,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
       - name: install pony tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          Invoke-WebRequest https://dl.cloudsmith.io/public/ponylang/nightlies/raw/versions/latest/ponyc-x86-64-pc-windows-msvc.zip -OutFile C:\ponyc.zip;
-          Expand-Archive -Path C:\ponyc.zip -DestinationPath C:\ponyc;
-          Invoke-WebRequest https://dl.cloudsmith.io/public/ponylang/nightlies/raw/versions/latest/corral-x86-64-pc-windows-msvc.zip -OutFile C:\corral.zip;
-          Expand-Archive -Path C:\corral.zip -DestinationPath C:\ponyc;
-      - name: Test with most recent ponyc release
+          python .ci-scripts/install-pony-tool.py ponyc nightly x86-64-pc-windows-msvc C:\ponyc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python .ci-scripts/install-pony-tool.py corral nightly x86-64-pc-windows-msvc C:\ponyc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test with most recent ponyc nightly
         run: |
           $env:PATH = 'C:\ponyc\bin;' + $env:PATH;
           .\make.ps1 -Command fetch 2>&1
@@ -76,12 +79,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
       - name: install pony tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          Invoke-WebRequest https://dl.cloudsmith.io/public/ponylang/nightlies/raw/versions/latest/ponyc-arm64-pc-windows-msvc.zip -OutFile C:\ponyc.zip;
-          Expand-Archive -Path C:\ponyc.zip -DestinationPath C:\ponyc;
-          Invoke-WebRequest https://dl.cloudsmith.io/public/ponylang/nightlies/raw/versions/latest/corral-arm64-pc-windows-msvc.zip -OutFile C:\corral.zip;
-          Expand-Archive -Path C:\corral.zip -DestinationPath C:\ponyc;
-      - name: Test with most recent ponyc release
+          python .ci-scripts/install-pony-tool.py ponyc nightly arm64-pc-windows-msvc C:\ponyc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python .ci-scripts/install-pony-tool.py corral nightly arm64-pc-windows-msvc C:\ponyc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test with most recent ponyc nightly
         run: |
           $env:PATH = 'C:\ponyc\bin;' + $env:PATH;
           .\make.ps1 -Command fetch 2>&1
@@ -93,9 +98,13 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: install ponyc
-        run: bash .ci-scripts/macos-x86-install-pony-tools.bash nightly
-      - name: Test with most recent ponyc release
+      - name: Install ponyc and corral
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 .ci-scripts/install-pony-tool.py ponyc nightly x86-64-apple-darwin /tmp/ponyc
+          python3 .ci-scripts/install-pony-tool.py corral nightly x86-64-apple-darwin /tmp/corral
+      - name: Test with most recent ponyc nightly
         run: |
           export PATH="/tmp/corral/bin/:/tmp/ponyc/bin/:$PATH"
           make test
@@ -105,9 +114,13 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6.0.2
-      - name: install ponyc
-        run: bash .ci-scripts/macos-arm64-install-pony-tools.bash nightly
-      - name: Test with most recent ponyc release
+      - name: Install ponyc and corral
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 .ci-scripts/install-pony-tool.py ponyc nightly arm64-apple-darwin /tmp/ponyc
+          python3 .ci-scripts/install-pony-tool.py corral nightly arm64-apple-darwin /tmp/corral
+      - name: Test with most recent ponyc nightly
         run: |
           export PATH="/tmp/corral/bin/:/tmp/ponyc/bin/:$PATH"
           make test
